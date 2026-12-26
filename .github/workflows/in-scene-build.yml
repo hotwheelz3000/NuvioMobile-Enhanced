@@ -15,10 +15,11 @@ concurrency:
 
 jobs:
   build:
-    runs-on: xcode-27
-    timeout-minutes: 200
+    # GitHub's Xcode 27 Macs (runs-on: xcode-27) are often all taken; its Intel ones are not.
+    runs-on: macos-26-intel
+    timeout-minutes: 350
     env:
-      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
       GRADLE_OPTS: -Dfile.encoding=UTF-8
       IOS_CONFIGURATION: Release
       NUVIO_IOS_DISTRIBUTION: full
@@ -66,6 +67,9 @@ jobs:
 
       - name: Build the Rust library for iPhone
         run: ./in-scene/scripts/build-rust-ios.sh
+
+      - name: Fit the app to this Xcode
+        run: python3 in-scene/scripts/xcode26.py
 
       - name: Take "Enhanced" off the splash
         run: python3 in-scene/scripts/plain_splash.py
