@@ -3,7 +3,7 @@
 Shows which actors are on screen while you watch, like Prime Video's X-Ray. iPhone only for now.
 
 - Tap the **In Scene** button in the player for a list that follows the video. Pausing shows it too.
-- The card fades after a few seconds. Swipe it right, or tap the X, to close it sooner.
+- The card fades after a few seconds. Tap the X to close it sooner.
 - Animated titles show the voice cast instead: drawn faces can't be matched with photos.
 - Tap a name to fix it. A fix counts for the whole title and is kept.
 - Turn it off in Settings → Playback, next to the seek bar thumbnails.
