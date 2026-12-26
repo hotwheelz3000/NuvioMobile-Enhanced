@@ -111,6 +111,8 @@ interface NuvioPlayerBridge {
     fun getDurationMs(): Long
     fun getPositionMs(): Long
     fun networkSpeedBytesPerSecond(): Long
+    /** The picture on screen as a JPEG. Waits for the player, so not for the main thread. */
+    fun screenshotJpeg(): platform.Foundation.NSData?
     fun getBufferedMs(): Long
     fun getPlaybackSpeed(): Float
     fun getVideoWidth(): Int

@@ -3,6 +3,7 @@ package com.nuvio.app.features.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.nuvio.app.features.inscene.InSceneSettingsRows
 import com.nuvio.app.core.ui.DialogButton
 import com.nuvio.app.core.ui.DialogButtons
 import com.nuvio.app.core.ui.DialogOption
@@ -227,6 +228,7 @@ internal fun PlaybackInterfaceSettings(
                         onClick = { clearedSets = SeekPreviewFullSet.clearAll() },
                     )
                 }
+                InSceneSettingsRows(isTablet = isTablet)
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
                     title = stringResource(Res.string.settings_playback_touch_gestures),

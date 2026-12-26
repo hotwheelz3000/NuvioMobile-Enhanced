@@ -1,0 +1,110 @@
+name: In Scene test IPA
+
+on:
+  push:
+    branches: [in-scene]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: in-scene-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 200
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.1.app/Contents/Developer
+      GRADLE_OPTS: -Dfile.encoding=UTF-8
+      IOS_CONFIGURATION: Release
+      NUVIO_IOS_DISTRIBUTION: full
+      # The fork has no keys for Nuvio's own server, so the app runs without an account. The address only has to be
+      # well-formed: a blank one is not.
+      NUVIO_SUPABASE_URL: https://nuvio.invalid
+      NUVIO_SUPABASE_ANON_KEY: none
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+
+      - name: Cache Kotlin Native
+        uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Cache the Rust build
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            in-scene/rust/target
+          key: in-scene-rust-${{ hashFiles('in-scene/rust/Cargo.lock') }}
+
+      - name: Set up Rust
+        run: |
+          command -v rustup >/dev/null || brew install rustup
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Test the Rust library
+        run: cargo test --release --locked --manifest-path in-scene/rust/Cargo.toml
+
+      - name: Build the Rust library for iPhone
+        run: ./in-scene/scripts/build-rust-ios.sh
+
+      - name: Take "Enhanced" off the splash
+        run: python3 in-scene/scripts/plain_splash.py
+
+      - name: Constrain Gradle memory for the hosted runner
+        run: |
+          mkdir -p "${HOME}/.gradle"
+          {
+            echo "org.gradle.jvmargs=-Xmx2048M -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=768M -XX:+UseG1GC"
+            echo "kotlin.daemon.jvmargs=-Xmx1024M"
+            echo "kotlin.native.jvmArgs=-Xmx9216M -XX:+UseG1GC"
+            echo "org.gradle.parallel=false"
+            echo "org.gradle.workers.max=1"
+            echo "kotlin.native.disableCompilerDaemon=true"
+            echo "nuvio.ios.releaseDisablePhases=DevirtualizationAnalysis,Devirtualization,RemoveRedundantCallsToStaticInitializersPhase"
+          } >> "${HOME}/.gradle/gradle.properties"
+
+      - name: Prepare iOS dependencies
+        run: ./scripts/prepare-ios-dependencies.sh
+
+      - name: Compile the Kotlin code
+        run: ./gradlew :composeApp:compileKotlinIosArm64 --console=plain
+
+      - name: Build the unsigned IPA
+        env:
+          NUVIO_KOTLIN_NATIVE_JVMARGS: -Xmx9216M -XX:+UseG1GC
+        run: ./scripts/build-ios-ipa.sh
+
+      - name: Make it install next to the normal Nuvio
+        run: |
+          ipa="$(find build/ios-ipa -maxdepth 1 -name '*-release.ipa' -print -quit)"
+          ./in-scene/scripts/side-by-side.sh "${ipa}" build/in-scene/Nuvio-In-Scene.ipa
+          ls -lh build/in-scene
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="in-scene-${GITHUB_RUN_NUMBER}"
+          gh release create "${tag}" build/in-scene/Nuvio-In-Scene.ipa --prerelease --target "${GITHUB_SHA}" \
+            --title "Nuvio In Scene test ${GITHUB_RUN_NUMBER}" \
+            --notes "Unsigned test build of the In Scene feature. Installs next to the normal Nuvio."

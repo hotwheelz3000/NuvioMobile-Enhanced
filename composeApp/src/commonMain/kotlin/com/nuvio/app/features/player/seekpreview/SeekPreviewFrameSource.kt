@@ -14,6 +14,9 @@ internal interface SeekPreviewFrameSource {
     /** Timings of the last picture, for the debug log (null where not measured). */
     fun lastTimings(): String? = null
 
+    /** Where the last picture really is in the video: pictures come from key frames, at or before the asked time. */
+    fun lastPositionMs(): Long? = null
+
     fun cancel() = Unit
 
     fun close()

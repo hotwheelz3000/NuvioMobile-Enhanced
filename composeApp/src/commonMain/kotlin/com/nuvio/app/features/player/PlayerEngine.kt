@@ -18,6 +18,9 @@ interface PlayerEngineController {
     fun showCastDialog() {}
     fun setPlaybackSpeed(speed: Float)
     fun networkSpeedBytesPerSecond(): Long? = null
+
+    /** The picture on screen as a JPEG, or null where the engine can't give one. */
+    suspend fun screenshotJpeg(): ByteArray? = null
     fun currentPlayerVolume(): PlayerAudioLevel = PlayerAudioLevel(
         fraction = 1f,
         isMuted = false,

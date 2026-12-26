@@ -23,6 +23,9 @@ interface NuvioSeekPreviewGenerator {
     /** How the last picture's time was spent (connect, jump+read+decode, shrink, KB), for the debug log. */
     fun lastTimings(): String?
 
+    /** Where the last picture really is in the video, or -1 when unknown. */
+    fun lastPositionMs(): Long
+
     fun cancel()
 
     fun close()
@@ -76,12 +79,14 @@ private class BridgedSeekPreviewFrameSource(
 
     override fun lastTimings(): String? = generator.lastTimings()
 
+    override fun lastPositionMs(): Long? = generator.lastPositionMs().takeIf { it >= 0L }
+
     override fun cancel() = generator.cancel()
 
     override fun close() = generator.close()
 }
 
-private fun NSData.toByteArray(): ByteArray {
+internal fun NSData.toByteArray(): ByteArray {
     val size = length.toInt()
     if (size <= 0) return ByteArray(0)
     val result = ByteArray(size)

@@ -267,6 +267,10 @@ val iosFrameworkBundleId = "com.nuvio.media"
 val nuvioEngineAppleFramework = rootProject.file("../nuvio-engine/platform/apple/NuvioEngine.xcframework")
 val nuvioUsenetAppleFramework = rootProject.file("../nuvio-usenet-engine/build/ios/NuvioUsenet.xcframework")
 val fullCommonSourceDir = project.file("src/fullCommonMain/kotlin")
+// In scene (in-scene/README.md): needs its Rust library, from in-scene/scripts/build-rust-ios.sh.
+val inSceneDir = rootProject.file("in-scene")
+val inSceneLibraryDir = inSceneDir.resolve("build/ios")
+val inSceneAvailable = inSceneLibraryDir.resolve("libinscene.a").isFile
 val generatedRuntimeConfigDir = layout.buildDirectory.dir("generated/runtime-config/kotlin")
 val requestedGradleTasks = gradle.startParameter.taskNames.map { taskName ->
     taskName.substringAfterLast(':').lowercase()
@@ -454,6 +458,13 @@ kotlin {
                         extraOpts("-libraryPath", nuvioUsenetSliceDirectory.absolutePath)
                     }
                 }
+                if (inSceneAvailable && iosTarget.name == "iosArm64") {
+                    create("inscene") {
+                        defFile(inSceneDir.resolve("inscene.def"))
+                        compilerOpts("-I${inSceneDir.resolve("rust/include").absolutePath}")
+                        extraOpts("-libraryPath", inSceneLibraryDir.absolutePath)
+                    }
+                }
                 configureEach {
                     extraOpts("-Xccall-mode", "direct")
                 }
@@ -463,6 +474,9 @@ kotlin {
                 defaultSourceSet.kotlin.srcDir(fullCommonSourceDir)
             }
             defaultSourceSet.kotlin.srcDir(project.file(iosDistributionSourceDir))
+            defaultSourceSet.kotlin.srcDir(
+                inSceneDir.resolve(if (inSceneAvailable && iosTarget.name == "iosArm64") "ios" else "unsupported"),
+            )
             defaultSourceSet.dependencies {
                 implementation(libs.ktor.client.darwin)
                 if (iosDistribution == "full") {
@@ -523,8 +537,10 @@ kotlin {
         }
         val commonMain = getByName("commonMain") {
             kotlin.srcDir(generatedRuntimeConfigDir)
+            kotlin.srcDir(inSceneDir.resolve("common"))
         }
         androidMain {
+            kotlin.srcDir(inSceneDir.resolve("unsupported"))
             kotlin.srcDir(project.file(androidDistributionSourceDir))
             if (androidDistribution == "full") {
                 kotlin.srcDir(fullCommonSourceDir)

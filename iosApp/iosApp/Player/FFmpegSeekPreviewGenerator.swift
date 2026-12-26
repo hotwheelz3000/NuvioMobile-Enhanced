@@ -97,6 +97,7 @@ final class FFmpegSeekPreviewGenerator: NSObject, NuvioSeekPreviewGenerator {
 
     private var stepTimings: [String] = []
     private var lastTimingNote: String?
+    private var lastPicturePositionMs: Int64 = -1
     /// The address actually opened (the direct server one when the link redirects there).
     private var inputURL: String?
     private var usingDirectLink = false
@@ -140,6 +141,7 @@ final class FFmpegSeekPreviewGenerator: NSObject, NuvioSeekPreviewGenerator {
         let afterDecode = Date()
         stepTimings.append("jump+read+decode \(Self.ms(decodeStart, afterDecode)) ms")
         guard let decodedFrame = decoded else { return nil }
+        lastPicturePositionMs = self.positionMs(of: decodedFrame)
         // Video-chip frames live in GPU memory; copy them out (small) before shrinking.
         guard let frame = softwareCopy(of: decodedFrame) else {
             var failed: UnsafeMutablePointer<AVFrame>? = decodedFrame
@@ -158,6 +160,21 @@ final class FFmpegSeekPreviewGenerator: NSObject, NuvioSeekPreviewGenerator {
             return nil
         }
         return data
+    }
+
+    func lastPositionMs() -> Int64 {
+        lock.lock()
+        defer { lock.unlock() }
+        return lastPicturePositionMs
+    }
+
+    /// The time stamp of [frame], from the start of the video, or -1 when it has none.
+    private func positionMs(of frame: UnsafeMutablePointer<AVFrame>) -> Int64 {
+        guard let stream = formatContext?.pointee.streams[Int(videoStreamIndex)],
+              frame.pointee.best_effort_timestamp != Self.noPtsValue else { return -1 }
+        var stamp = frame.pointee.best_effort_timestamp
+        if stream.pointee.start_time != Self.noPtsValue { stamp -= stream.pointee.start_time }
+        return max(0, av_rescale_q(stamp, stream.pointee.time_base, AVRational(num: 1, den: 1000)))
     }
 
     func describe() -> String? {

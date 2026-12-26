@@ -1,5 +1,9 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.features.player.seekpreview.toByteArray
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -150,6 +154,10 @@ actual fun PlatformPlayerSurface(
 
             override fun networkSpeedBytesPerSecond(): Long? =
                 bridge.networkSpeedBytesPerSecond().takeIf { it >= 0L }
+
+            override suspend fun screenshotJpeg(): ByteArray? = withContext(Dispatchers.IO) {
+                kotlinx.cinterop.autoreleasepool { bridge.screenshotJpeg()?.toByteArray() }
+            }
 
             override val keepsPlaybackInBackground: Boolean
                 get() = bridge.getKeepsPlaybackInBackground()

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="in_scene">In Scene</string>
+    <string name="in_scene_setting_description">Shows which actors are on screen while you watch, or when you pause. Faces are recognized on your phone; nothing is uploaded. Downloads a 15 MB face model the first time. Uses the "Seek Bar Thumbnails on Mobile Data" setting when you\'re not on Wi-Fi.</string>
+    <string name="in_scene_clear">Clear In Scene Results</string>
+    <string name="in_scene_clear_description">Deletes saved results and your name fixes for every title.</string>
+    <string name="in_scene_cleared">Deleted results for %1$d titles.</string>
+    <string name="in_scene_starting">Getting the cast ready…</string>
+    <string name="in_scene_downloading">Downloading the face model (15 MB, only once)…</string>
+    <string name="in_scene_looking">Looking at this scene…</string>
+    <string name="in_scene_nobody">Nobody recognized in this scene.</string>
+    <string name="in_scene_no_cast">No cast photos found for this title. Adding your own TMDB key in Settings → Integrations helps.</string>
+    <string name="in_scene_resting">Paused to save battery, heat, or data.</string>
+    <string name="in_scene_failed">In Scene couldn\'t start for this video.</string>
+    <string name="in_scene_fix_title">Not %1$s?</string>
+    <string name="in_scene_fix_nobody">Someone not in this list</string>
+    <string name="in_scene_fix_hint">Tap a name to fix it</string>
+</resources>

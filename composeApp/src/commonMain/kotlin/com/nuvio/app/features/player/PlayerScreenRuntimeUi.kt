@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.onSizeChanged
+import com.nuvio.app.features.inscene.InScene
 import com.nuvio.app.features.player.seekpreview.doneReason
 import com.nuvio.app.features.player.seekpreview.landingFor
 import com.nuvio.app.features.player.seekpreview.rememberSeekPreviewController
@@ -453,6 +454,7 @@ internal fun PlayerScreenRuntime.RenderPlayerRuntimeUi(
             folded = fold != null,
             modifier = panelModifier,
         )
+        InScene(modifier = panelModifier)
         Box(modifier = videoModifier) {
             RenderPlaybackOverlays(
                 runtime = runtime,

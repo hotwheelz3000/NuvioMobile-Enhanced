@@ -6,6 +6,7 @@ enum class PlayerToolbarButton(val storageId: String) {
     RESIZE("resize"),
     SUBTITLES("subtitles"),
     CHAPTERS("chapters"),
+    IN_SCENE("in_scene"),
     AUDIO("audio"),
     QUALITY("quality"),
     SOURCES("sources"),
@@ -112,6 +113,7 @@ data class PlayerToolbarLayout(
                 PlayerToolbarButton.RESIZE,
                 PlayerToolbarButton.SUBTITLES,
                 PlayerToolbarButton.CHAPTERS,
+                PlayerToolbarButton.IN_SCENE,
             ).map { PlayerToolbarEntry(it, PlayerToolbarPlacement.BAR) } +
                 listOf(
                     PlayerToolbarButton.AUDIO,

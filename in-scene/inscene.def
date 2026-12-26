@@ -1,0 +1,3 @@
+headers = inscene.h
+package = com.nuvio.app.features.inscene.native
+staticLibraries = libinscene.a

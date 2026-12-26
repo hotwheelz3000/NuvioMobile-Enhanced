@@ -273,6 +273,7 @@ final class MPVPlayerBridgeImpl: NSObject, NuvioPlayerBridge {
     func getDurationMs() -> Int64 { return playerVC?.durationMs ?? 0 }
     func getPositionMs() -> Int64 { return playerVC?.positionMs ?? 0 }
     func networkSpeedBytesPerSecond() -> Int64 { return playerVC?.networkSpeedBytesPerSecond ?? -1 }
+    func screenshotJpeg() -> Data? { return playerVC?.screenshotJpeg() }
     func getBufferedMs() -> Int64 { return playerVC?.bufferedMs ?? 0 }
     func getPlaybackSpeed() -> Float { playerVC?.currentSpeed ?? 1.0 }
     func getVideoWidth() -> Int32 { Int32(playerVC?.currentVideoWidth ?? 0) }
@@ -3017,6 +3018,64 @@ final class MPVPlayerViewController: UIViewController {
             let ret = mpv_command(ctx, &cargs)
             if checkForErrors { self?.checkError(ret) }
         }
+    }
+
+    /// The video picture on screen (no subtitles or controls), at most 1280 wide. Waits up to 3 seconds, so call it
+    /// from a background thread.
+    func screenshotJpeg() -> Data? {
+        guard !Thread.isMainThread, mpv != nil else { return nil }
+        let box = ScreenshotBox()
+        withMpvOnQueue { ctx in
+            defer { box.done.signal() }
+            var cargs: [UnsafePointer<CChar>?] = ["screenshot-raw", "video"].map { UnsafePointer(strdup($0)) }
+            cargs.append(nil)
+            defer { cargs.forEach { free(UnsafeMutablePointer(mutating: $0)) } }
+            var node = mpv_node()
+            guard mpv_command_ret(ctx, &cargs, &node) >= 0 else { return }
+            defer { mpv_free_node_contents(&node) }
+            box.data = Self.jpeg(fromScreenshot: node)
+        }
+        return box.done.wait(timeout: .now() + 3) == .success ? box.data : nil
+    }
+
+    private final class ScreenshotBox {
+        let done = DispatchSemaphore(value: 0)
+        var data: Data?
+    }
+
+    private static func jpeg(fromScreenshot node: mpv_node) -> Data? {
+        guard node.format == MPV_FORMAT_NODE_MAP, let list = node.u.list?.pointee,
+              let keys = list.keys, let values = list.values else { return nil }
+        var width = 0, height = 0, stride = 0
+        var pixels: UnsafeMutableRawPointer?
+        var size = 0
+        for index in 0..<Int(list.num) {
+            guard let key = keys[index] else { continue }
+            let value = values[index]
+            switch String(cString: key) {
+            case "w": width = Int(value.u.int64)
+            case "h": height = Int(value.u.int64)
+            case "stride": stride = Int(value.u.int64)
+            case "format":
+                guard let text = value.u.string, ["bgr0", "bgra"].contains(String(cString: text)) else { return nil }
+            case "data":
+                pixels = value.u.ba?.pointee.data
+                size = value.u.ba?.pointee.size ?? 0
+            default: break
+            }
+        }
+        guard width > 0, height > 0, stride >= width * 4, size >= stride * height, let pixels else { return nil }
+        let info = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.noneSkipFirst.rawValue
+        let colours = CGColorSpaceCreateDeviceRGB()
+        guard let full = CGContext(data: pixels, width: width, height: height, bitsPerComponent: 8,
+                                   bytesPerRow: stride, space: colours, bitmapInfo: info)?.makeImage() else { return nil }
+        let scale = min(1, 1280 / Double(width))
+        let (smallWidth, smallHeight) = (max(1, Int(Double(width) * scale)), max(1, Int(Double(height) * scale)))
+        guard let small = CGContext(data: nil, width: smallWidth, height: smallHeight, bitsPerComponent: 8,
+                                    bytesPerRow: 0, space: colours, bitmapInfo: info) else { return nil }
+        small.interpolationQuality = .medium
+        small.draw(full, in: CGRect(x: 0, y: 0, width: smallWidth, height: smallHeight))
+        return small.makeImage().flatMap { UIImage(cgImage: $0).jpegData(compressionQuality: 0.82) }
     }
 
     private func makeCArgs(_ command: String, _ args: [String?]) -> [String?] {
