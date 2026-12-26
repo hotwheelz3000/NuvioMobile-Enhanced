@@ -3027,9 +3027,9 @@ final class MPVPlayerViewController: UIViewController {
         let box = ScreenshotBox()
         withMpvOnQueue { ctx in
             defer { box.done.signal() }
-            var cargs: [UnsafePointer<CChar>?] = ["screenshot-raw", "video"].map { UnsafePointer(strdup($0)) }
-            cargs.append(nil)
-            defer { cargs.forEach { free(UnsafeMutablePointer(mutating: $0)) } }
+            let words: [String?] = ["screenshot-raw", "video", nil]
+            var cargs = words.map { $0.flatMap { UnsafePointer<CChar>(strdup($0)) } }
+            defer { for ptr in cargs where ptr != nil { free(UnsafeMutablePointer(mutating: ptr!)) } }
             var node = mpv_node()
             guard mpv_command_ret(ctx, &cargs, &node) >= 0 else { return }
             defer { mpv_free_node_contents(&node) }
