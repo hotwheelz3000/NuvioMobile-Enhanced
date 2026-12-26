@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -355,9 +356,12 @@ internal fun PlayerControlsShell(
                     warnings = parentalWarnings,
                     isVisible = showParentalGuide,
                     onAnimationComplete = onParentalGuideAnimationComplete,
+                    // Starts to the right of the back button.
                     contentPadding = PaddingValues(
-                        horizontal = playerControlsHorizontalPadding(metrics),
-                        vertical = metrics.verticalPadding,
+                        start = playerControlsHorizontalPadding(metrics) + 60.dp,
+                        end = playerControlsHorizontalPadding(metrics),
+                        top = metrics.verticalPadding,
+                        bottom = metrics.verticalPadding,
                     ),
                     modifier = Modifier.align(Alignment.TopStart),
                 )
@@ -589,6 +593,19 @@ private fun PlayerHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Top,
         ) {
+            if (showActions) {
+                NuvioBackButton(
+                    onClick = onBack,
+                    modifier = Modifier.playerLiquidGlass(CircleShape, refractionHeight = 6.dp, refractionAmount = 8.dp),
+                    shape = CircleShape,
+                    containerColor = Color.Transparent,
+                    contentColor = Color.White,
+                    buttonSize = metrics.headerIconSize + 16.dp,
+                    iconSize = metrics.headerIconSize,
+                    contentDescription = stringResource(Res.string.compose_player_close),
+                )
+                Spacer(Modifier.width(12.dp))
+            }
             Box(
                 modifier = Modifier.weight(1f),
             ) {
@@ -821,16 +838,6 @@ private fun PlayerHeader(
                             }
                         }
                     }
-                    NuvioBackButton(
-                        onClick = onBack,
-                        modifier = Modifier.playerLiquidGlass(CircleShape, refractionHeight = 6.dp, refractionAmount = 8.dp),
-                        shape = CircleShape,
-                        containerColor = Color.Transparent,
-                        contentColor = Color.White,
-                        buttonSize = metrics.headerIconSize + 16.dp,
-                        iconSize = metrics.headerIconSize,
-                        contentDescription = stringResource(Res.string.compose_player_close),
-                    )
                 }
             }
         }
