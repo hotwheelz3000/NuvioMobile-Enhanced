@@ -3,6 +3,8 @@
 Shows which actors are on screen while you watch, like Prime Video's X-Ray. iPhone only for now.
 
 - Tap the **In Scene** button in the player for a list that follows the video. Pausing shows it too.
+- The card fades after a few seconds. Swipe it right, or tap the X, to close it sooner.
+- Animated titles show the voice cast instead: drawn faces can't be matched with photos.
 - Tap a name to fix it. A fix counts for the whole title and is kept.
 - Turn it off in Settings → Playback, next to the seek bar thumbnails.
 
@@ -28,7 +30,7 @@ Nothing is uploaded. It rests when the phone is hot, low on battery, in Low Powe
 
 Hooks in Nuvio itself: `InScene(...)` in `PlayerScreenRuntimeUi.kt`, the button in `PlayerControlActions.kt` and
 `PlayerToolbarLayout.kt`, `InSceneSettingsRows(...)` in `PlaybackInterfaceSettings.kt`, `lastPositionMs` on the frame
-grabber, `screenshotJpeg` on the player, and the source folders in `composeApp/build.gradle.kts`. Without the built
+grabber, `screenshotJpeg` on the player, the player's back button moved to the left, and the source folders in `composeApp/build.gradle.kts`. Without the built
 library the app compiles as before, without the feature.
 
 ## Credits

@@ -43,6 +43,9 @@ internal enum class InSceneStatus {
     /** Nobody to recognise: no cast pictures were found. */
     NoCast,
 
+    /** An animated title: the whole voice cast is listed instead. */
+    VoiceCast,
+
     /** Low battery, heat, or the like. What is already known still shows. */
     Resting,
     Failed,
@@ -71,7 +74,7 @@ internal class InSceneController(
     private val url: String?,
     private val headers: Map<String, String>,
     private val playback: InScenePlayback,
-    private val loadCast: suspend () -> List<InScenePerson>,
+    private val loadCast: suspend () -> InSceneCredits,
 ) {
     // Everything that touches the Rust library runs here, one thing at a time.
     private val worker = Dispatchers.IO.limitedParallelism(1)
@@ -103,6 +106,8 @@ internal class InSceneController(
     var status by mutableStateOf(InSceneStatus.Starting)
         private set
     var timeline by mutableStateOf(InSceneTimeline())
+        private set
+    var voiceCast by mutableStateOf<List<InScenePerson>>(emptyList())
         private set
 
     init {
@@ -154,7 +159,13 @@ internal class InSceneController(
     private suspend fun openNew(): Boolean {
         while (restReason() != null) rest()
         status = InSceneStatus.Starting
-        val people = loadCast()
+        val credits = loadCast()
+        if (credits.animated && credits.people.isNotEmpty()) {
+            voiceCast = credits.people
+            status = InSceneStatus.VoiceCast
+            return false
+        }
+        val people = credits.people.filter { !it.photo.isNullOrBlank() }
         if (people.isEmpty()) {
             InAppLogger.info(InSceneTag, "no cast pictures for ${media.key}")
             status = InSceneStatus.NoCast

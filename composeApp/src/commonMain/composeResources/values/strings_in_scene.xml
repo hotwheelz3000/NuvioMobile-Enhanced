@@ -2,6 +2,7 @@
 <resources>
     <string name="in_scene">In Scene</string>
     <string name="in_scene_setting_description">Shows which actors are on screen while you watch, or when you pause. Faces are recognized on your phone; nothing is uploaded. Downloads a 15 MB face model the first time. Uses the "Seek Bar Thumbnails on Mobile Data" setting when you\'re not on Wi-Fi.</string>
+    <string name="in_scene_voice_cast">Voice Cast</string>
     <string name="in_scene_clear">Clear In Scene Results</string>
     <string name="in_scene_clear_description">Deletes saved results and your name fixes for every title.</string>
     <string name="in_scene_cleared">Deleted results for %1$d titles.</string>

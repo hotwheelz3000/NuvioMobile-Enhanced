@@ -98,6 +98,16 @@ internal fun PlayerToolbar(
     onCustomizeToolbarClick: (() -> Unit)? = null,
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        NuvioBackButton(
+            onClick = onBack,
+            modifier = Modifier.playerLiquidGlass(CircleShape, refractionHeight = 8.dp, refractionAmount = 12.dp),
+            shape = CircleShape,
+            containerColor = Color.Transparent,
+            contentColor = Color.White,
+            buttonSize = 48.dp,
+            iconSize = 24.dp,
+            contentDescription = stringResource(Res.string.compose_player_close),
+        )
         Spacer(Modifier.weight(1f))
         // Toolbar actions share one liquid-glass capsule; close sits in its own glass circle.
         Row(
@@ -161,17 +171,6 @@ internal fun PlayerToolbar(
                 onClick = onLockToggle,
             )
         }
-        Spacer(Modifier.width(8.dp))
-        NuvioBackButton(
-            onClick = onBack,
-            modifier = Modifier.playerLiquidGlass(CircleShape, refractionHeight = 8.dp, refractionAmount = 12.dp),
-            shape = CircleShape,
-            containerColor = Color.Transparent,
-            contentColor = Color.White,
-            buttonSize = 48.dp,
-            iconSize = 24.dp,
-            contentDescription = stringResource(Res.string.compose_player_close),
-        )
     }
 }
 

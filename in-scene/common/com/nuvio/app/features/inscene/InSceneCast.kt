@@ -13,10 +13,11 @@ import kotlinx.serialization.Serializable
 /** The cast of one movie, or of one episode with its guest stars, in billing order. */
 internal object InSceneCast {
     private const val MaxPeople = 60
+    private const val AnimationGenre = 16
     private const val PhotoBase = "https://image.tmdb.org/t/p/h632"
 
     /** Falls back to the cast from the title's own page when TMDB has nothing (or there is no TMDB key). */
-    suspend fun load(media: InSceneMedia, fromMeta: List<MetaPerson>): List<InScenePerson> {
+    suspend fun load(media: InSceneMedia, fromMeta: List<MetaPerson>, genres: List<String>): InSceneCredits {
         val found = try {
             fromTmdb(media)
         } catch (error: CancellationException) {
@@ -28,7 +29,24 @@ internal object InSceneCast {
         val people = found.ifEmpty {
             fromMeta.map { InScenePerson(it.name, it.role, it.tmdbId?.toString(), it.photo) }
         }
-        return people.filter { !it.photo.isNullOrBlank() }.distinctBy { it.tmdbId ?: it.name }.take(MaxPeople)
+        return InSceneCredits(
+            people = people.distinctBy { it.tmdbId ?: it.name }.take(MaxPeople),
+            animated = genres.any { it.equals("Animation", ignoreCase = true) } || isAnimated(media),
+        )
+    }
+
+    /** Asks TMDB, whose genre numbers are the same in every language. */
+    private suspend fun isAnimated(media: InSceneMedia): Boolean = try {
+        val apiKey = TmdbSettingsRepository.effectiveApiKey()
+        val id = if (apiKey.isBlank()) null else TmdbService.ensureTmdbId(media.metaId, media.type)
+        id != null && InSceneJson.decodeFromString<Details>(
+            httpGetText(buildTmdbUrl(if (media.type == "movie") "movie/$id" else "tv/$id", apiKey)),
+        ).genres.any { it.id == AnimationGenre }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Throwable) {
+        InAppLogger.warn(InSceneTag, "genres from TMDB failed: ${error.message}")
+        false
     }
 
     private suspend fun fromTmdb(media: InSceneMedia): List<InScenePerson> {
@@ -56,6 +74,12 @@ internal object InSceneCast {
         }
         return emptyList()
     }
+
+    @Serializable
+    private data class Details(val genres: List<Genre> = emptyList())
+
+    @Serializable
+    private data class Genre(val id: Int? = null)
 
     @Serializable
     private data class Credits(
