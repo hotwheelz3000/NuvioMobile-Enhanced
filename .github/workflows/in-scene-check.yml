@@ -1,0 +1,20 @@
+name: In Scene code check
+on: {push: {branches: [in-scene-check]}}
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NUVIO_SUPABASE_URL: https://nuvio.invalid
+      NUVIO_SUPABASE_ANON_KEY: none
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: {distribution: temurin, java-version: 17}
+      - uses: gradle/actions/setup-gradle@v6
+      - run: |
+          mkdir -p ~/.gradle
+          printf 'org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g\nkotlin.daemon.jvmargs=-Xmx6g\norg.gradle.workers.max=2\n' >> ~/.gradle/gradle.properties
+      - run: ./gradlew :composeApp:tasks --all -Pnuvio.android.distribution=full --console=plain | grep -iE '^compile' | head -60
+      - run: ./gradlew :composeApp:compileAndroidMain -Pnuvio.android.distribution=full --console=plain
