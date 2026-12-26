@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,12 +58,10 @@ import com.nuvio.app.features.player.playerLiquidGlass
 import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
-private val SwipeToClose = 48.dp
-
 /** What the viewer is correcting: this person, as listed at this moment. */
 private data class InSceneFix(val person: Int, val positionMs: Long)
 
-/** A small card at the right edge. The video keeps playing and the list follows it. Swipe it right to close it. */
+/** A small card at the right edge. The video keeps playing and the list follows it. */
 @Composable
 internal fun InScenePanel(
     visible: Boolean,
@@ -81,7 +78,6 @@ internal fun InScenePanel(
     var fixing by remember(visible) { mutableStateOf<InSceneFix?>(null) }
     val current = fixing
     val touched by rememberUpdatedState(onTouch)
-    val close by rememberUpdatedState(onClose)
     LaunchedEffect(current != null) { onFixingChange(current != null) }
     BoxWithConstraints(modifier.fillMaxSize()) {
         val panelWidth = (maxWidth * 0.27f).coerceIn(190.dp, 240.dp)
@@ -118,16 +114,6 @@ internal fun InScenePanel(
                                 awaitPointerEvent(PointerEventPass.Initial)
                                 touched()
                             }
-                        }
-                    }
-                    .pointerInput(Unit) {
-                        var moved = 0f
-                        detectHorizontalDragGestures(
-                            onDragStart = { moved = 0f },
-                            onDragEnd = { if (moved > SwipeToClose.toPx()) close() },
-                        ) { change, amount ->
-                            change.consume()
-                            moved += amount
                         }
                     }
                     .padding(start = 12.dp, end = 4.dp, bottom = 8.dp),
