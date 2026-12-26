@@ -11,6 +11,9 @@ internal data class InScenePerson(
     val photo: String? = null,
 )
 
+/** A title's cast. Drawn faces can't be matched with photos, so animated titles only get the list. */
+internal data class InSceneCredits(val people: List<InScenePerson>, val animated: Boolean)
+
 /** One stretch during which a person is listed. */
 @Serializable
 internal data class InSceneStay(val person: Int, val start: Long, val end: Long)

@@ -18,6 +18,9 @@ import kotlinx.coroutines.delay
 /** Long enough that pausing for a moment, or a seek, doesn't flash the list up. */
 private const val ShowAfterPauseMs = 500L
 
+/** How long the card stays once it has something to say and isn't being touched. */
+private const val FadeAfterMs = 6_000L
+
 /** The player's In scene button, or null while there is nothing to open. */
 internal object InSceneButton {
     var onClick by mutableStateOf<(() -> Unit)?>(null)
@@ -45,7 +48,10 @@ internal fun PlayerScreenRuntime.InScene(modifier: Modifier = Modifier) {
                 override val isBuffering get() = runtime.playbackSnapshot.isLoading
                 override suspend fun screenshot() = runtime.playerController?.screenshotJpeg()
             },
-            loadCast = { InSceneCast.load(media, runtime.metaUiState.meta?.takeIf { it.id == media.metaId }?.cast.orEmpty()) },
+            loadCast = {
+                val meta = runtime.metaUiState.meta?.takeIf { it.id == media.metaId }
+                InSceneCast.load(media, meta?.cast.orEmpty(), meta?.genres.orEmpty())
+            },
         )
     }
     var opened by remember { mutableStateOf(false) }
@@ -80,16 +86,34 @@ internal fun PlayerScreenRuntime.InScene(modifier: Modifier = Modifier) {
         controller.appActive = lifecycle.isAtLeast(Lifecycle.State.STARTED)
         controller.panelOpen = opened
     }
+    val close = {
+        opened = false
+        openedByPause = false
+    }
+    // Goes away by itself, but not while it is still looking, being touched or used to fix a name.
+    var touches by remember { mutableStateOf(0) }
+    var fixing by remember { mutableStateOf(false) }
+    val settled = when (controller.status) {
+        InSceneStatus.Starting, InSceneStatus.DownloadingModels -> false
+        InSceneStatus.Scanning -> controller.timeline.hasLookedAt(positionMs)
+        else -> true
+    }
+    LaunchedEffect(visible, touches, fixing, settled) {
+        if (visible && settled && !fixing) {
+            delay(FadeAfterMs)
+            close()
+        }
+    }
     InScenePanel(
         visible = visible,
         timeline = controller.timeline,
         status = controller.status,
         positionMs = positionMs,
+        voiceCast = controller.voiceCast,
         onFix = controller::fix,
-        onClose = {
-            opened = false
-            openedByPause = false
-        },
+        onTouch = { touches++ },
+        onFixingChange = { fixing = it },
+        onClose = close,
         modifier = modifier,
     )
 }
