@@ -1,0 +1,10 @@
+name: Mac probe
+on: {push: {branches: [in-scene-probe]}}
+permissions: {contents: read}
+jobs:
+  probe:
+    strategy: {fail-fast: false, matrix: {os: [xcode-27, macos-26, macos-15]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - run: sw_vers; ls -d /Applications/Xcode*; xcodebuild -version; sysctl -n hw.memsize hw.ncpu; df -h / | tail -1
