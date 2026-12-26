@@ -29,6 +29,7 @@ def cut(start, end, replacement):
 cut("        if #available(iOS 27.1, *) {\n            registerForTraitChanges(", "\n        }\n        contentController", "        contentController")
 cut("        guard let hinge else { return }\n        guard #available(iOS 27.1, *), isHalfOpen,", "maxY))\n", "        hinge?.clear()\n")
 cut("        guard #available(iOS 27.1, *) else { return .zero }\n", "\n        }\n", "        return .zero\n")
+cut("        if #available(iOS 27.1, *), disabled {\n", "\n        }\n", "        self\n")
 if "iOS 27" in source:
     sys.exit("ContentView.swift has more Xcode 27 code than this script knows about")
 path.write_text(source, encoding="utf-8")
