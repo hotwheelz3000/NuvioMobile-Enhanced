@@ -59,9 +59,8 @@ internal fun OpeningOverlay(
     logo: String?,
     title: String?,
     onBack: () -> Unit,
-    metrics: PlayerLayoutMetrics,
-    useLegacyLayout: Boolean,
     modifier: Modifier = Modifier,
+    useLegacyLayout: Boolean = false,
     message: String? = null,
     networkSpeed: String? = null,
     progress: Float? = null,
@@ -89,6 +88,7 @@ internal fun OpeningOverlay(
             .fillMaxSize()
             .background(Color.Black),
     ) {
+        val metrics = PlayerLayoutMetrics.fromWidth(maxWidth)
         val logoWidth = minOf(320.dp, maxWidth - 48.dp)
         val logoHeight = minOf(180.dp, maxHeight * 0.4f)
         val titleFontSize = if (maxWidth < 600.dp) 30.sp else 42.sp

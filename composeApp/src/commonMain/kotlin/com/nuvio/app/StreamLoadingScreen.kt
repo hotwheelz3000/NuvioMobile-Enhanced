@@ -1,8 +1,12 @@
 package com.nuvio.app
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.features.player.LocalPlayerAvoidDisplayCutout
 import com.nuvio.app.features.player.OpeningOverlay
+import com.nuvio.app.features.player.PlayerSettingsRepository
 import com.nuvio.app.features.player.subtitleLoadingStatusMessage
 import com.nuvio.app.features.streams.StreamLaunch
 import com.nuvio.app.features.streams.StreamsUiState
@@ -45,12 +49,15 @@ internal fun StreamLoadingScreen(
         state.autoPlayStream != null -> stringResource(Res.string.player_loading_preparing)
         else -> stringResource(Res.string.streams_finding_source)
     }
-    OpeningOverlay(
-        artwork = launch.background ?: launch.poster,
-        logo = launch.logo,
-        title = launch.title,
-        onBack = onBack,
-        horizontalSafePadding = 0.dp,
-        message = message,
-    )
+    val playerSettings by PlayerSettingsRepository.uiState.collectAsStateWithLifecycle()
+    CompositionLocalProvider(LocalPlayerAvoidDisplayCutout provides playerSettings.avoidDisplayCutout) {
+        OpeningOverlay(
+            artwork = launch.background ?: launch.poster,
+            logo = launch.logo,
+            title = launch.title,
+            onBack = onBack,
+            useLegacyLayout = playerSettings.useLegacyPlayerLayout,
+            message = message,
+        )
+    }
 }
