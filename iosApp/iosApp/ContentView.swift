@@ -254,6 +254,35 @@ final class RootComposeViewController: UIViewController {
         setInteractiveContentPopGestureEnabled(false)
         setNavigationBarPassthroughEnabled(true)
         removeBarBlur()
+        hideBarWhilePlayerCloses()
+    }
+
+    // The status bar is still hidden when the player starts closing, so iOS lays the page's back
+    // button out too high and drops it into place at the end. Keep it out of sight until then.
+    private func hideBarWhilePlayerCloses() {
+        guard let transition = transitionCoordinator,
+              let bar = navigationController?.navigationBar,
+              let leaving = transition.viewController(forKey: .from),
+              let arriving = transition.viewController(forKey: .to),
+              Self.containsPlayer(leaving), !Self.containsPlayer(arriving)
+        else { return }
+
+        UIView.performWithoutAnimation { bar.alpha = 0 }
+        var isShown = false
+        let show = {
+            guard !isShown else { return }
+            isShown = true
+            UIView.animate(withDuration: 0.15) { bar.alpha = 1 }
+        }
+        transition.animate(alongsideTransition: nil) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { show() }
+        }
+        // Never leave the page without its back button.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { show() }
+    }
+
+    private static func containsPlayer(_ controller: UIViewController) -> Bool {
+        controller is PlayerRouteContainerViewController || controller.children.contains { containsPlayer($0) }
     }
 
     override func viewDidAppear(_ animated: Bool) {

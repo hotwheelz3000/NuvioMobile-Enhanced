@@ -19,7 +19,7 @@ import kotlinx.coroutines.delay
 private const val ShowAfterPauseMs = 500L
 
 /** How long the card stays once it has something to say and isn't being touched. */
-private const val FadeAfterMs = 6_000L
+private const val FadeAfterMs = 4_000L
 
 /** The player's In scene button, or null while there is nothing to open. */
 internal object InSceneButton {

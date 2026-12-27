@@ -121,7 +121,7 @@ internal fun BoxScope.PlayerPlaybackOverlays(
             logo = logo,
             title = title,
             onBack = onBackWithProgress,
-            horizontalSafePadding = horizontalSafePadding,
+            useLegacyLayout = useLegacyLayout,
             modifier = Modifier.fillMaxSize(),
             message = openingLoadingMessage,
             networkSpeed = openingNetworkSpeed,

@@ -16,4 +16,5 @@
     <string name="in_scene_fix_title">Not %1$s?</string>
     <string name="in_scene_fix_nobody">Someone not in this list</string>
     <string name="in_scene_fix_hint">Tap a name to fix it</string>
+    <string name="in_scene_build_format">In Scene build %1$s</string>
 </resources>
