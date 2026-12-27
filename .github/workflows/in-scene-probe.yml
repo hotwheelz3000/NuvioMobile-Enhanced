@@ -30,7 +30,7 @@ jobs:
           D=$(xcrun simctl list devices available | grep -E "iPhone 1[78] Pro \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b >/dev/null
           xcrun simctl install "$D" T.app
-          for m in warmup none alpha mask; do
+          for m in none mask mask2; do
             xcrun simctl io "$D" recordVideo --codec h264 --force out/$m.mp4 & R=$!
             sleep 3
             echo "=== $m"

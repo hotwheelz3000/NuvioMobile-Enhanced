@@ -41,7 +41,7 @@ final class Root: UIViewController {
             UIView.performWithoutAnimation { bar.alpha = 0 }
             t.animate(alongsideTransition: nil) { _ in DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { UIView.animate(withDuration: 0.15) { bar.alpha = 1 } } }
         }
-        if mode == "mask" { PlayerExitBarCover.cover(bar, during: t) }
+        if mode.hasPrefix("mask") { PlayerExitBarCover.cover(bar, during: t) }
     }
 }
 @MainActor final class Meter: NSObject {

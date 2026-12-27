@@ -16,8 +16,10 @@ final class PlayerExitBarCover: NSObject {
     private var transitionEnded = false
     private var lastY = CGFloat.nan
     private var steadySince = CACurrentMediaTime()
+    private var steadyFrames = 0
 
     private static let steadyTime = 0.12
+    private static let steadyFrameCount = 6
     /// Never leaves the page without its back button.
     private static let longest = 1.5
 
@@ -26,7 +28,7 @@ final class PlayerExitBarCover: NSObject {
         let cover = PlayerExitBarCover(bar)
         current = cover
         cover.start()
-        transition.animate(alongsideTransition: nil) { _ in cover.transitionEnded = true }
+        transition.animate(alongsideTransition: nil) { _ in cover.endTransition() }
     }
 
     private init(_ bar: UINavigationBar) {
@@ -43,14 +45,26 @@ final class PlayerExitBarCover: NSObject {
         self.link = link
     }
 
+    /// The bar drops into place just after this, so only stillness from here on counts.
+    private func endTransition() {
+        transitionEnded = true
+        steadySince = CACurrentMediaTime()
+        steadyFrames = 0
+    }
+
     @objc private func tick() {
         let now = CACurrentMediaTime()
         let y = (bar.layer.presentation() ?? bar.layer).frame.minY
         if y != lastY {
             lastY = y
             steadySince = now
+            steadyFrames = 0
+        } else {
+            steadyFrames += 1
         }
-        let settled = transitionEnded && now - steadySince >= Self.steadyTime
+        let settled = transitionEnded
+            && steadyFrames >= Self.steadyFrameCount
+            && now - steadySince >= Self.steadyTime
         if settled || now - startedAt >= Self.longest { reveal() }
     }
 
