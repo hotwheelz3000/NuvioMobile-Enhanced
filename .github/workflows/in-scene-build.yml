@@ -101,7 +101,7 @@ jobs:
       - name: Make it install next to the normal Nuvio
         run: |
           ipa="$(find build/ios-ipa -maxdepth 1 -name '*-release.ipa' -print -quit)"
-          ./in-scene/scripts/side-by-side.sh "${ipa}" build/in-scene/Nuvio-In-Scene.ipa
+          ./in-scene/scripts/side-by-side.sh "${ipa}" build/in-scene/Nuvio-In-Scene-build-${GITHUB_RUN_NUMBER}.ipa
           ls -lh build/in-scene
 
       - name: Publish
@@ -109,6 +109,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="in-scene-${GITHUB_RUN_NUMBER}"
-          gh release create "${tag}" build/in-scene/Nuvio-In-Scene.ipa --prerelease --target "${GITHUB_SHA}" \
+          gh release create "${tag}" build/in-scene/Nuvio-In-Scene-build-${GITHUB_RUN_NUMBER}.ipa --prerelease --target "${GITHUB_SHA}" \
             --title "Nuvio In Scene test ${GITHUB_RUN_NUMBER}" \
             --notes "Unsigned test build of the In Scene feature. Installs next to the normal Nuvio."

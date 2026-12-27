@@ -15,10 +15,14 @@ new_id="${id}.inscene"
 "${buddy}" -c "Set :CFBundleIdentifier ${new_id}" "${app}/Info.plist"
 "${buddy}" -c 'Set :CFBundleDisplayName Nuvio In Scene' "${app}/Info.plist" 2>/dev/null ||
     "${buddy}" -c 'Add :CFBundleDisplayName string Nuvio In Scene' "${app}/Info.plist"
+# A number of its own for every build, so two test builds can be told apart.
+build="$("${buddy}" -c 'Print :CFBundleVersion' "${app}/Info.plist").${GITHUB_RUN_NUMBER:-0}"
+"${buddy}" -c "Set :CFBundleVersion ${build}" "${app}/Info.plist"
 for extension in "${app}"/PlugIns/*.appex; do
     # An extension's ID must start with its app's.
     name="$("${buddy}" -c 'Print :CFBundleIdentifier' "${extension}/Info.plist")"
     "${buddy}" -c "Set :CFBundleIdentifier ${new_id}.${name##*.}" "${extension}/Info.plist"
+    "${buddy}" -c "Set :CFBundleVersion ${build}" "${extension}/Info.plist"
 done
 rm -f "${output}"
 (cd "${work}" && zip -qry "${output}" Payload)
