@@ -1,10 +1,41 @@
-name: Mac probe
+name: Back arrow test
 on: {push: {branches: [in-scene-probe]}}
 permissions: {contents: read}
 jobs:
-  probe:
-    strategy: {fail-fast: false, matrix: {os: [macos-26-intel, macos-15-intel]}}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+  test:
+    runs-on: macos-26
+    timeout-minutes: 25
     steps:
-      - run: sw_vers; ls -d /Applications/Xcode*; xcodebuild -version; sysctl -n hw.memsize hw.ncpu; df -h / | tail -1
+      - uses: actions/checkout@v6
+      - run: |
+          set -x
+          xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices available | grep -E "iOS|Pro \(" | tail -12
+          mkdir -p T.app out
+          cat > T.app/Info.plist <<'P'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>CFBundleIdentifier</key><string>test.arrow</string><key>CFBundleExecutable</key><string>T</string>
+          <key>CFBundleName</key><string>T</string><key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleVersion</key><string>1</string><key>CFBundleShortVersionString</key><string>1</string>
+          <key>MinimumOSVersion</key><string>17.0</string><key>UILaunchScreen</key><dict/>
+          <key>UIDeviceFamily</key><array><integer>1</integer></array>
+          <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationLandscapeRight</string></array>
+          </dict></plist>
+          P
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-ios17.0-simulator" \
+            simtest/App.swift iosApp/iosApp/PlayerExitBarCover.swift -o T.app/T
+          codesign -s - T.app
+          D=$(xcrun simctl list devices available | grep -E "iPhone 1[78] Pro \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$D"; xcrun simctl bootstatus "$D" -b >/dev/null
+          xcrun simctl install "$D" T.app
+          for m in warmup none alpha mask; do
+            xcrun simctl io "$D" recordVideo --codec h264 --force out/$m.mp4 & R=$!
+            sleep 3
+            echo "=== $m"
+            SIMCTL_CHILD_MODE=$m xcrun simctl launch --console-pty "$D" test.arrow 2>&1 | tee out/$m.txt || true
+            kill -INT $R; wait $R || true
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: {name: out, path: out}
