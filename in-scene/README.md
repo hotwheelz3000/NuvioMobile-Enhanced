@@ -26,12 +26,18 @@ Nothing is uploaded. It rests when the phone is hot, low on battery, in Low Powe
 |---|---|
 | `rust/` | Finding and naming faces, scenes, the timeline and saving. `cargo test` runs its tests. |
 | `common/`, `ios/` | The scanner, the panel, the settings. `unsupported/` is the empty version for other platforms. |
-| `scripts/` | Builds the library for iPhone, takes "Enhanced" off the splash, gives the test IPA its own app ID. |
+| `scripts/` | Builds the library for iPhone, takes "Enhanced" off the splash, gives the test IPA its own app ID, brings in new Nuvio releases. |
 
 Hooks in Nuvio itself: `InScene(...)` in `PlayerScreenRuntimeUi.kt`, the button in `PlayerControlActions.kt` and
 `PlayerToolbarLayout.kt`, `InSceneSettingsRows(...)` in `PlaybackInterfaceSettings.kt`, `lastPositionMs` on the frame
 grabber, `screenshotJpeg` on the player, the player's back button moved to the left, and the source folders in `composeApp/build.gradle.kts`. Without the built
 library the app compiles as before, without the feature.
+
+## New Nuvio releases
+
+`.github/workflows/in-scene-update.yml`, on the `enhanced` branch, looks for a new Nuvio Enhanced release once a day, merges
+it here with `scripts/update-nuvio.sh`, checks that it compiles and starts one build. Each release is tried once.
+`nuvio-version` is the release this branch is on.
 
 ## Credits
 
