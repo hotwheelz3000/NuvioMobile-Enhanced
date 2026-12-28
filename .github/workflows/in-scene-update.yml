@@ -1,0 +1,91 @@
+name: In Scene update
+
+# Once a day, looks for a new Nuvio Enhanced release. If there is one, brings it into the in-scene branch, checks that the
+# code compiles, and starts one build. Each release is tried once; run this by hand to try the same one again.
+on:
+  schedule:
+    - cron: "23 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: in-scene-update
+
+jobs:
+  update:
+    if: github.repository_owner == 'hotwheelz3000'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUVIO_SUPABASE_URL: https://nuvio.invalid
+      NUVIO_SUPABASE_ANON_KEY: none
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: in-scene
+
+      - name: Look for a new release
+        id: look
+        run: |
+          current="$(cat in-scene/nuvio-version)"
+          latest="$(gh api 'repos/luqmanfadlli/NuvioMobile-Enhanced/releases?per_page=20' \
+            --jq '[.[] | select(.draft | not)] | sort_by(.published_at) | last | .tag_name')"
+          if [[ ! "${latest}" =~ ^[0-9][0-9A-Za-z.-]*$ ]]; then echo "::error::No usable release found"; exit 1; fi
+          echo "Have ${current}, newest is ${latest}"
+          if [[ "${latest}" == "${current}" ]]; then exit 0; fi
+          tried="refs/tags/in-scene-tried-${latest}"
+          if git ls-remote --exit-code origin "${tried}" >/dev/null; then
+            if [[ "${GITHUB_EVENT_NAME}" == schedule ]]; then echo "Already tried ${latest}"; exit 0; fi
+          elif [[ "$(gh run list --workflow in-scene-build.yml --json status --jq 'map(select(.status != "completed")) | length')" != 0 ]]; then
+            echo "A build is still running, so this waits for the next check"; exit 0
+          else
+            git push --quiet origin "HEAD:${tried}"
+          fi
+          echo "tag=${latest}" >> "${GITHUB_OUTPUT}"
+
+      - name: Bring it into In Scene
+        if: steps.look.outputs.tag
+        env:
+          TAG: ${{ steps.look.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ./in-scene/scripts/update-nuvio.sh "${TAG}"
+
+      - name: Check the build's own edits still fit
+        if: steps.look.outputs.tag
+        run: |
+          # Stands in for Xcode, which only the Mac has: the script just asks for its version.
+          mkdir -p "${RUNNER_TEMP}/xcode"
+          printf '#!/bin/sh\necho "Xcode 26.6"\n' > "${RUNNER_TEMP}/xcode/xcodebuild"
+          chmod +x "${RUNNER_TEMP}/xcode/xcodebuild"
+          PATH="${RUNNER_TEMP}/xcode:${PATH}" python3 in-scene/scripts/xcode26.py
+          python3 in-scene/scripts/plain_splash.py
+          git checkout -q -- .
+
+      - uses: actions/setup-java@v5
+        if: steps.look.outputs.tag
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.look.outputs.tag
+
+      - name: Check that the code compiles
+        if: steps.look.outputs.tag
+        run: |
+          mkdir -p ~/.gradle
+          printf 'org.gradle.jvmargs=-Xmx5g -XX:MaxMetaspaceSize=1g\nkotlin.daemon.jvmargs=-Xmx6g\norg.gradle.workers.max=2\n' >> ~/.gradle/gradle.properties
+          ./gradlew :composeApp:compileAndroidMain -Pnuvio.android.distribution=full --console=plain
+
+      - name: Save it and start one build
+        if: steps.look.outputs.tag
+        run: |
+          git push --quiet origin HEAD:refs/heads/in-scene
+          gh workflow run in-scene-build.yml --ref in-scene
